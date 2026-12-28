@@ -2,18 +2,14 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
 <meta name="theme-color" content="#008888">
-<meta name="description" content="スマートフォンから使える請求書作成ツール">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="請求書作成">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>請求書作成ツール（自動計算）</title>
-<!-- Google Fonts: Inter & Noto Sans JP（オフライン時はシステムフォントへフォールバック） -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   /* ===== デザイントークン ===== */
   :root {
@@ -90,6 +86,9 @@
     display: flex;
     gap: 6px;
   }
+
+  #btnInstallApp { display: none; }
+  #btnInstallApp.is-visible { display: inline-flex; }
 
   /* ボタン共通スタイル */
   .btn {
@@ -877,6 +876,14 @@
 
   .inv-detail-table th.col-desc { letter-spacing: 0.35em; }
   .inv-detail-table th.col-unit { letter-spacing: 0.08em; }
+  .inv-detail-table th.col-price,
+  .inv-detail-table th.col-amt {
+    letter-spacing: 0.04em;
+    font-size: 7.8pt;
+    line-height: 1.2;
+    padding: 0.8mm 1mm;
+    white-space: nowrap;
+  }
 
   .inv-detail-table td {
     height: 9.1mm;
@@ -1061,6 +1068,7 @@
       <span class="save-badge" id="saveStatus">自動保存 ON</span>
     </div>
     <div class="header-actions">
+      <button type="button" class="btn btn-print btn-sm" id="btnInstallApp" aria-label="ホーム画面に追加">＋追加</button>
       <button type="button" class="btn btn-share btn-sm" id="btnShareHeader" title="LINE・メールなどへ送信">📤 送信</button>
       <button type="button" class="btn btn-print btn-sm" id="btnPrint">📄 PDF保存</button>
     </div>
@@ -1242,7 +1250,7 @@
         <button type="button" class="btn btn-danger btn-sm" id="btnClearItems">明細を全クリア</button>
       </div>
       <p class="note-small">
-        ※ <strong>「📥 スマホのダウンロードに保存」</strong>を押すと、スマホ本体の「ダウンロード」フォルダへ日付名（例：<code>2026-12-27.json</code>）で保存されます。<br>
+        ※ <strong>「📥 スマホのダウンロードに保存」</strong>を押すと、スマホ本体の「ダウンロード」フォルダへ（例：<code>請求書_2026-12-27.json</code>、書類No.があればそれも付与）で保存されます。<br>
         ※ <strong>「📤 アプリへ送信（共有）」</strong>を押すと、スマホの共有メニューが開き、LINE・メール・Googleドライブ・ファイルアプリ等へ直接送信できます。<br>
         ※ 入力内容はこのブラウザ内に自動保存されます。端末変更・ブラウザデータ消去に備え、JSONを定期的にダウンロードしてください。
       </p>
@@ -1356,8 +1364,8 @@
                 <th>数量</th>
                 <th class="col-unit">単位</th>
                 <th>税率</th>
-                <th>単価</th>
-                <th>金額</th>
+                <th class="col-price" id="pvPriceHead">単価<br><span style="font-size:6.8pt;">(税込)</span></th>
+                <th class="col-amt" id="pvAmtHead">金額<br><span style="font-size:6.8pt;">(税込)</span></th>
               </tr>
             </thead>
             <tbody id="pvDetailBody"></tbody>
@@ -1686,6 +1694,7 @@
 
     return { hasAnyAmount, subtotal, tax, total, label, hint, base10, base8, taxableNone, tax10, tax8 };
   }
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -1731,7 +1740,7 @@
       lines.push(`税抜合計: ¥${formatComma(tot.subtotal)}`);
       if (tot.base10 !== 0) lines.push(`10%対象 ¥${formatComma(tot.base10)} / 消費税 ¥${formatComma(tot.tax10)}`);
       if (tot.base8 !== 0) lines.push(`8%対象 ¥${formatComma(tot.base8)} / 消費税 ¥${formatComma(tot.tax8)}`);
-      if (tot.taxableNone > 0) lines.push(`非課税額: ¥${formatComma(tot.taxableNone)}`);
+      if (tot.taxableNone !== 0) lines.push(`非課税額: ¥${formatComma(tot.taxableNone)}`);
       lines.push(`消費税合計: ¥${formatComma(tot.tax)}`);
       lines.push(`御請求額: ¥${formatComma(tot.total)}`);
     } else {
@@ -1794,7 +1803,6 @@
 
     if (navigator.share) {
       try {
-        // まずファイル付き共有に対応しているかチェック（Android Chrome / iOS Safariなど）
         const file = new File([jsonText], fileName, { type: "application/json" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
@@ -1805,7 +1813,6 @@
           showToast("アプリへ送信しました");
           return;
         }
-        // ファイル共有非対応の場合はテキストのみ共有
         await navigator.share({
           title: shareTitle,
           text: summaryText
@@ -1814,12 +1821,11 @@
         return;
       } catch (err) {
         if (err && err.name === "AbortError") {
-          return; // ユーザーがキャンセルしただけなので何もしない
+          return;
         }
       }
     }
 
-    // Web Share API 非対応環境（PCブラウザ等）ではコピー＋保存のフォールバック
     const copied = copyTextToClipboard(summaryText);
     if (copied) {
       showToast("請求内容をコピーしました。LINEやメールに貼り付けできます");
@@ -1830,7 +1836,7 @@
 
   // ===== フォルダを指定して保存（PC Chrome等向け・スマホはダウンロード保存） =====
   async function saveToInvoiceFolder() {
-    const fileName = `${getDateBaseName()}.json`;
+    const fileName = getExportFileName();
     if (typeof window.showDirectoryPicker !== "function") {
       downloadAsDateFile();
       return;
@@ -1991,6 +1997,10 @@
     document.getElementById("pvNotes").textContent = state.notes;
     document.getElementById("pvStamps").style.visibility = state.showStamps ? "visible" : "hidden";
 
+    const taxModeTag = state.taxMode === "excl" ? "(税抜)" : "(税込)";
+    document.getElementById("pvPriceHead").innerHTML = `単価<br><span style="font-size:6.8pt;">${taxModeTag}</span>`;
+    document.getElementById("pvAmtHead").innerHTML = `金額<br><span style="font-size:6.8pt;">${taxModeTag}</span>`;
+
     if (tot.hasAnyAmount) {
       document.getElementById("pvSubtotal").textContent = "¥" + formatComma(tot.subtotal);
       document.getElementById("pvTax10Base").textContent = tot.base10 !== 0 ? `対象 ¥${formatComma(tot.base10)}` : "―";
@@ -2054,7 +2064,6 @@
     }
     tbody.innerHTML = html;
 
-    const dateBase = getDateBaseName();
     const previewBadge = document.getElementById("fileNamePreviewBadge");
     if (previewBadge) {
       previewBadge.textContent = getExportFileName();
@@ -2141,6 +2150,26 @@
 
     state.rows[idx][field] = target.value;
     updateCalculationsAndPreview();
+  });
+
+  // 数値入力欄からフォーカスが外れた時に全角数字を半角へ自動整形
+  itemsContainer.addEventListener("focusout", (e) => {
+    const target = e.target;
+    const field = target.dataset.field;
+    if (!field || !["qty", "price", "manualAmt"].includes(field)) return;
+    if (field === "manualAmt" && target.readOnly) return;
+    const half = toHalfWidth(target.value);
+    if (half !== target.value) {
+      target.value = half;
+      const card = target.closest(".item-card");
+      if (card) {
+        const idx = Number(card.dataset.index);
+        if (state.rows[idx]) {
+          state.rows[idx][field] = half;
+          updateCalculationsAndPreview();
+        }
+      }
+    }
   });
 
   itemsContainer.addEventListener("click", (e) => {
@@ -2331,7 +2360,7 @@
     const isNarrow = window.innerWidth < 1024;
     if (isNarrow && panelPreview.classList.contains("panel-hidden")) {
       switchTab("preview");
-      setTimeout(triggerPrint, 200);
+      requestAnimationFrame(() => setTimeout(triggerPrint, 350));
     } else {
       triggerPrint();
     }
@@ -2373,12 +2402,38 @@
   });
 })();
 </script>
+
 <script>
-  if ("serviceWorker" in navigator) {
+(() => {
+  const installButton = document.getElementById("btnInstallApp");
+  let installPrompt = null;
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
     });
   }
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.classList.add("is-visible");
+  });
+  installButton.addEventListener("click", async () => {
+    if (!installPrompt) {
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      if (isIOS) alert("Safariの共有ボタンから「ホーム画面に追加」を選ぶとインストールできます。");
+      return;
+    }
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.classList.remove("is-visible");
+  });
+  window.addEventListener("appinstalled", () => {
+    installPrompt = null;
+    installButton.classList.remove("is-visible");
+  });
+})();
 </script>
+
 </body>
 </html>

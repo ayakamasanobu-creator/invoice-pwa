@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "請求書作成ツール",
-  "short_name": "請求書",
-  "description": "スマートフォンから使える請求書作成ツール",
+  "name": "請求書作成ツール（自動計算）",
+  "short_name": "請求書作成",
+  "description": "明細入力、消費税の自動計算、請求書プレビューとPDF保存ができるオフライン対応アプリです。",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
@@ -10,7 +10,10 @@
   "orientation": "any",
   "background_color": "#f2f5f5",
   "theme_color": "#008888",
-  "categories": ["business", "productivity", "utilities"],
+  "categories": [
+    "business",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -22,7 +25,13 @@
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
