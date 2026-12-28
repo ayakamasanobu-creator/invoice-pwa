@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="theme-color" content="#008888">
+<meta name="description" content="スマートフォンから使える請求書作成ツール">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>請求書作成ツール（自動計算）</title>
+<!-- Google Fonts: Inter & Noto Sans JP（オフライン時はシステムフォントへフォールバック） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== デザイントークン ===== */
+  :root {
+    --teal: #008888;
+    --teal-dark: #006b6b;
+    --teal-pale: #CBE9E6;
+    --teal-soft: #eaf5f4;
+    --bg: #f2f5f5;
+    --card: #ffffff;
+    --text: #111111;
+    --muted: #5a6b6b;
+    --border: #d0dedd;
+    --danger: #c0392b;
+    --danger-bg: #fdf2f2;
+    --shadow-sm: 0 1px 3px rgba(0, 40, 40, 0.06);
+    --shadow-md: 0 4px 20px rgba(0, 30, 30, 0.16);
+    --radius: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Inter", "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    overflow-x: hidden;
+  }
+
+  /* ===== アプリヘッダー & タブバー（画面表示のみ） ===== */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px 8px;
+    gap: 8px;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  .app-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .save-badge {
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.22);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* ボタン共通スタイル */
+  .btn {
+    appearance: none;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 13px;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+    white-space: nowrap;
+    min-height: 38px;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-print {
+    background: #fff;
+    color: var(--teal-dark);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+  .btn-print:hover:not(:disabled) {
+    background: #e6f4f3;
+  }
+
+  .btn-teal {
+    background: var(--teal);
+    color: #fff;
+  }
+  .btn-teal:hover:not(:disabled) {
+    background: var(--teal-dark);
+  }
+
+  .btn-outline {
+    background: #fff;
+    color: var(--teal-dark);
+    border: 1px solid var(--teal);
+  }
+  .btn-outline:hover:not(:disabled) {
+    background: var(--teal-soft);
+  }
+
+  .btn-subtle {
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    border: 1px solid var(--border);
+  }
+  .btn-subtle:hover:not(:disabled) {
+    background: #dceeea;
+  }
+
+  .btn-share {
+    background: #06c755;
+    color: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+  .btn-share:hover:not(:disabled) {
+    background: #05a847;
+  }
+
+  .btn-danger {
+    background: #fff;
+    color: var(--danger);
+    border: 1px solid #e5b8b4;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger-bg);
+  }
+
+  .btn-danger-solid {
+    background: var(--danger);
+    color: #fff;
+  }
+  .btn-danger-solid:hover:not(:disabled) {
+    background: #a32f23;
+  }
+
+  .btn-sm {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    min-height: 32px;
+  }
+
+  /* モバイル・中画面用タブ切替 */
+  .tab-bar {
+    display: flex;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 10px;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    appearance: none;
+    border: none;
+    background: rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.92);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 10px;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .tab-btn.active {
+    background: var(--bg);
+    color: var(--teal-dark);
+  }
+
+  /* ===== メインワークスペース ===== */
+  .workspace {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 12px 96px;
+  }
+
+  /* ワイド画面（1024px以上）では左右並列表示 */
+  @media (min-width: 1024px) {
+    .tab-bar {
+      display: none;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 440px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+      padding: 16px 16px 40px;
+      max-width: 1320px;
+    }
+    #panel-input, #panel-preview {
+      display: block !important;
+    }
+    .sticky-totals {
+      display: none !important;
+    }
+  }
+
+  .panel-hidden {
+    display: none;
+  }
+
+  /* ===== 入力パネルのカード ===== */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--teal-dark);
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card-title .badge {
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--teal-soft);
+    color: var(--teal-dark);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field-full {
+    grid-column: 1 / -1;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #b8cccc;
+    border-radius: 7px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 2px rgba(0, 136, 136, 0.18);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 54px;
+  }
+
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: #2f4040;
+  }
+
+  .toggle-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  .toggle-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--teal);
+  }
+
+  /* 入力パネル上部のリアルタイム合計カード */
+  .live-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.18fr;
+    gap: 8px;
+    background: var(--teal-soft);
+    border: 1.5px solid var(--teal);
+    border-radius: var(--radius);
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+
+  .live-summary-item {
+    text-align: right;
+    min-width: 0;
+  }
+  .live-summary-item .lbl {
+    font-size: 11px;
+    color: var(--teal-dark);
+    font-weight: 700;
+    text-align: left;
+  }
+  .live-summary-item .val {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .live-summary-item.grand .val {
+    font-size: 18px;
+    color: var(--teal-dark);
+  }
+
+  /* 明細行カード */
+  .item-card {
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px;
+    margin-bottom: 9px;
+    background: #fafdfd;
+  }
+
+  .item-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    gap: 6px;
+  }
+
+  .item-no {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--teal-dark);
+    background: var(--teal-pale);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+
+  .item-head-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    appearance: none;
+    border: 1px solid #c6d6d6;
+    background: #fff;
+    color: #355050;
+    border-radius: 6px;
+    font-size: 12px;
+    padding: 4px 9px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 700;
+    min-height: 28px;
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--teal-soft);
+  }
+  .icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .icon-btn.del {
+    color: var(--danger);
+    border-color: #e6c2be;
+  }
+  .icon-btn.del:hover:not(:disabled) {
+    background: var(--danger-bg);
+  }
+
+  .item-grid {
+    display: grid;
+    grid-template-columns: 1fr 0.72fr 1.15fr;
+    gap: 7px;
+    margin-top: 7px;
+  }
+
+  .item-amount-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed #c8d8d8;
+  }
+
+  .item-amount-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .item-amount-label small {
+    font-weight: 500;
+    font-size: 10px;
+    color: #708282;
+    margin-left: 4px;
+  }
+
+  .item-amount-input {
+    max-width: 170px;
+    text-align: right;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .item-amount-input.auto-calc {
+    background: #eef6f6;
+    color: var(--teal-dark);
+    border-color: #9ec4c2;
+  }
+
+  .num-input {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .util-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .note-small {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 6px 0 0;
+    line-height: 1.45;
+  }
+
+  /* 折りたたみセクション */
+  details.fold > summary {
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--teal-dark);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+  details.fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  details.fold > summary::after {
+    content: "▼";
+    font-size: 11px;
+    transition: transform 0.15s;
+  }
+  details.fold[open] > summary::after {
+    transform: rotate(180deg);
+  }
+  details.fold .fold-body {
+    margin-top: 10px;
+  }
+
+  /* モバイル画面下部の固定合計バー */
+  .sticky-totals {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    background: #fff;
+    border-top: 2px solid var(--teal);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+  }
+
+  .sticky-totals .st-left {
+    line-height: 1.25;
+    min-width: 0;
+  }
+  .sticky-totals .st-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sticky-totals .st-grand {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--teal-dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== プレビューパネル & A4請求書シート ===== */
+  .preview-toolbar {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .print-tip {
+    font-size: 12px;
+    color: #3f5555;
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .sheet-viewport {
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    padding-bottom: 16px;
+  }
+
+  .sheet-scale-box {
+    transform-origin: top center;
+    box-shadow: var(--shadow-md);
+    background: #fff;
+    border-radius: 2px;
+  }
+
+  /* ===== A4請求書テンプレート本体 (210mm × 297mm) ===== */
+  .invoice-sheet {
+    width: 210mm;
+    height: 297mm;
+    background: #ffffff;
+    color: #111111;
+    padding: 16mm 14.5mm 15mm;
+    position: relative;
+    font-family: "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    overflow: hidden;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .inv-banner-wrap {
+    text-align: center;
+    margin-top: 2mm;
+    margin-bottom: 3.5mm;
+  }
+
+  .inv-banner {
+    display: inline-block;
+    background: #008888;
+    color: #ffffff;
+    font-size: 15pt;
+    font-weight: 500;
+    letter-spacing: 0.6em;
+    padding: 2mm 9mm 2mm 11mm;
+    line-height: 1.25;
+  }
+
+  .inv-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 9pt;
+    margin-bottom: 3mm;
+    min-height: 6mm;
+  }
+
+  .inv-doc-no {
+    color: #008888;
+    font-size: 8.5pt;
+  }
+  .inv-doc-no .doc-val {
+    color: #111111;
+    margin-left: 2mm;
+    font-size: 9.5pt;
+  }
+
+  .inv-date {
+    font-size: 9.5pt;
+    color: #111111;
+    letter-spacing: 0.02em;
+  }
+  .inv-date .unit {
+    color: #008888;
+    font-size: 8.5pt;
+    margin: 0 2.5mm 0 1.2mm;
+  }
+  .inv-date .unit:last-child {
+    margin-right: 0;
+  }
+  .inv-date .dval {
+    display: inline-block;
+    min-width: 7mm;
+    text-align: right;
+  }
+  .inv-date .dval.year {
+    min-width: 11mm;
+  }
+
+  .inv-header-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-top: 1.5mm;
+  }
+
+  .inv-left-block {
+    width: 96mm;
+  }
+
+  .inv-line-field {
+    border-bottom: 0.8pt solid #008888;
+    min-height: 9.5mm;
+    padding: 2mm 1.5mm 1mm;
+    font-size: 10.5pt;
+    display: flex;
+    align-items: flex-end;
+    line-height: 1.2;
+    word-break: break-all;
+  }
+
+  .inv-greeting {
+    color: #008888;
+    font-size: 8.8pt;
+    text-align: center;
+    margin-top: 4.5mm;
+    letter-spacing: 0.04em;
+  }
+
+  .inv-right-block {
+    width: 74mm;
+    padding-top: 10.5mm;
+    padding-left: 10mm;
+  }
+
+  .inv-issuer {
+    font-size: 8pt;
+    color: #111111;
+    line-height: 1.35;
+    white-space: pre-line;
+    word-break: break-all;
+  }
+  .inv-staff {
+    font-size: 8.2pt;
+    color: #111111;
+    line-height: 1.35;
+    margin-top: 1mm;
+  }
+
+  /* 支払期限・補足事項・印鑑枠 */
+  .inv-terms-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 3mm;
+    margin-bottom: 3mm;
+    min-height: 21mm;
+  }
+
+  .inv-terms-left {
+    width: 140mm;
+    font-size: 8.5pt;
+    line-height: 1.65;
+  }
+
+  .inv-term-line {
+    display: flex;
+    align-items: baseline;
+    min-height: 5mm;
+  }
+
+  .inv-term-label {
+    color: #008888;
+    width: 24mm;
+    flex-shrink: 0;
+    letter-spacing: 0.42em;
+    font-size: 8.3pt;
+  }
+
+  .inv-term-val {
+    color: #111111;
+    font-size: 8.8pt;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .inv-stamps {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .inv-stamp-box {
+    width: 15.5mm;
+    height: 15.5mm;
+    border: 0.75pt solid #008888;
+  }
+  .inv-stamp-box + .inv-stamp-box {
+    border-left: none;
+  }
+
+  /* 合計金額テーブル */
+  .inv-summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-bottom: 3.5mm;
+  }
+
+  .inv-summary-table th,
+  .inv-summary-table td {
+    border: 0.8pt solid #008888;
+  }
+
+  .inv-summary-table th {
+    background: #CBE9E6;
+    color: #008888;
+    font-size: 8.2pt;
+    font-weight: 500;
+    padding: 0.7mm 2mm;
+    text-align: center;
+    height: 4.5mm;
+  }
+
+  .inv-summary-table th.spaced {
+    letter-spacing: 0.08em;
+    padding-left: 1mm;
+  }
+
+  .tax-breakdown-cell {
+    text-align: center;
+    font-size: 7.2pt;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .tax-breakdown-cell span { display: block; }
+  .inv-summary-table td.tax-breakdown-cell { height: 13mm; padding: 0.6mm 1mm; }
+
+  .inv-summary-table td {
+    height: 9.2mm;
+    padding: 0 2.8mm;
+    vertical-align: middle;
+    color: #111111;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sum-val-right {
+    text-align: right;
+    font-size: 11pt;
+  }
+
+  .sum-tax-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5pt;
+    width: 100%;
+  }
+
+  .sum-tax-tag {
+    font-size: 9pt;
+    color: #111111;
+  }
+
+  .sum-grand-right {
+    text-align: right;
+    font-size: 13pt;
+    font-weight: 500;
+  }
+
+  /* 明細テーブル（16行固定） */
+  .inv-detail-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .inv-detail-table th,
+  .inv-detail-table td {
+    border: 0.8pt solid #008888;
+  }
+
+  .inv-detail-table th {
+    background: #CBE9E6;
+    color: #008888;
+    font-size: 8.5pt;
+    font-weight: 500;
+    height: 8.8mm;
+    text-align: center;
+    padding: 1mm 1.5mm;
+    letter-spacing: 0.25em;
+  }
+
+  .inv-detail-table th.col-desc { letter-spacing: 0.35em; }
+  .inv-detail-table th.col-unit { letter-spacing: 0.08em; }
+
+  .inv-detail-table td {
+    height: 9.1mm;
+    padding: 0.5mm 2.2mm;
+    font-size: 9pt;
+    color: #111111;
+    vertical-align: middle;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inv-detail-table td.col-desc {
+    text-align: left;
+    line-height: 1.25;
+    word-break: break-all;
+  }
+  .inv-detail-table td.col-desc.center-note {
+    text-align: center;
+  }
+  .inv-detail-table td.col-qty {
+    text-align: right;
+  }
+  .inv-detail-table td.col-unit {
+    text-align: center;
+    padding: 0.5mm 1mm;
+  }
+  .inv-detail-table td.col-tax {
+    text-align: center;
+    padding: 0.5mm 0.5mm;
+    font-size: 7.5pt;
+  }
+  .inv-detail-table td.col-price {
+    text-align: right;
+  }
+  .inv-detail-table td.col-amt {
+    text-align: right;
+  }
+
+  /* 長い内容・仕様テキストは少し縮小して収める */
+  .inv-detail-table td.col-desc.long-text {
+    font-size: 8pt;
+  }
+
+  /* ===== カスタム確認モーダル（alert/confirm代替） ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 25, 25, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 300;
+    backdrop-filter: blur(2px);
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 380px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--border);
+  }
+  .modal-title {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .modal-message {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: #3a4a4a;
+    line-height: 1.5;
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  /* ===== トースト通知 ===== */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(17, 45, 45, 0.94);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 400;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+  .toast.error {
+    background: rgba(180, 42, 30, 0.95);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ===== 印刷 / PDF書き出し専用スタイル ===== */
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+
+    .app-header,
+    .sticky-totals,
+    .preview-toolbar,
+    #panel-input,
+    .modal-backdrop,
+    .toast {
+      display: none !important;
+    }
+
+    .workspace {
+      display: block !important;
+      max-width: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    #panel-preview {
+      display: block !important;
+    }
+
+    .sheet-viewport {
+      display: block !important;
+      padding: 0 !important;
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    .sheet-scale-box {
+      transform: none !important;
+      box-shadow: none !important;
+      width: 210mm !important;
+      height: 297mm !important;
+    }
+
+    .invoice-sheet {
+      width: 210mm !important;
+      height: 297mm !important;
+      page-break-after: avoid;
+      break-after: avoid;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== ヘッダーバー ===== -->
+<header class="app-header">
+  <div class="header-top">
+    <div class="app-title">
+      <span>請求書作成ツール</span>
+      <span class="save-badge" id="saveStatus">自動保存 ON</span>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-share btn-sm" id="btnShareHeader" title="LINE・メールなどへ送信">📤 送信</button>
+      <button type="button" class="btn btn-print btn-sm" id="btnPrint">📄 PDF保存</button>
+    </div>
+  </div>
+  <nav class="tab-bar" role="tablist">
+    <button type="button" class="tab-btn active" id="tabInput" role="tab" aria-selected="true">✏️ 入力・自動計算</button>
+    <button type="button" class="tab-btn" id="tabPreview" role="tab" aria-selected="false">📄 請求書プレビュー</button>
+  </nav>
+</header>
+
+<!-- ===== メイン画面 ===== -->
+<main class="workspace">
+  <!-- 左側 / モバイルタブ1: 入力フォーム -->
+  <section id="panel-input">
+
+    <!-- リアルタイム集計サマリー -->
+    <div class="live-summary" aria-live="polite">
+      <div class="live-summary-item">
+        <div class="lbl">税抜合計</div>
+        <div class="val" id="liveSubtotal">―</div>
+      </div>
+      <div class="live-summary-item">
+        <div class="lbl" id="liveTaxLbl">消費税合計</div>
+        <div class="val" id="liveTax">―</div>
+      </div>
+      <div class="live-summary-item grand">
+        <div class="lbl">御請求額</div>
+        <div class="val" id="liveTotal">―</div>
+      </div>
+    </div>
+
+    <!-- 日付・基本情報カード -->
+    <div class="card">
+      <div class="card-title">
+        <span>📅 日付・基本情報</span>
+        <button type="button" class="btn btn-subtle btn-sm" id="btnToday">今日の日付</button>
+      </div>
+      <div class="field-grid">
+        <div class="field field-full">
+          <label for="invDate">請求日（年・月・日）</label>
+          <div class="input-row">
+            <input type="date" id="invDate">
+            <button type="button" class="btn btn-subtle btn-sm" id="btnClearDate">空欄</button>
+          </div>
+        </div>
+        <div class="field field-full">
+          <label for="invRecipient">宛先</label>
+          <input type="text" id="invRecipient" value="asadaエンタープライズ 様" placeholder="例: ○○株式会社 御中">
+        </div>
+        <div class="field">
+          <label for="invTitle">件名</label>
+          <input type="text" id="invTitle" value="工事代金" placeholder="例: 工事代金">
+        </div>
+        <div class="field">
+          <label for="invStaff">担当者</label>
+          <input type="text" id="invStaff" value="宮島雅信" placeholder="例: 宮島雅信">
+        </div>
+      </div>
+
+      <details class="fold" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);">
+        <summary>書類No.・支払期限・補足事項・印鑑枠（任意）</summary>
+        <div class="fold-body field-grid">
+          <div class="field">
+            <label for="invDocNo">書類No.</label>
+            <input type="text" id="invDocNo" placeholder="例: INV-2026-001">
+          </div>
+          <div class="field">
+            <label for="invDue">支払期限</label>
+            <div class="input-row">
+              <input type="text" id="invDue" placeholder="例: 2027年1月末日">
+              <button type="button" class="btn btn-subtle btn-sm" id="btnNextMonthEnd" title="翌月末を入力">翌月末</button>
+            </div>
+          </div>
+          <div class="field field-full">
+            <label for="invNotes">補足事項</label>
+            <textarea id="invNotes" placeholder="振込先や備考など"></textarea>
+          </div>
+          <div class="field field-full">
+            <div class="toggle-row">
+              <label><input type="checkbox" id="optShowStamps" checked> 右上の印鑑枠（2枠）を表示</label>
+              <label><input type="checkbox" id="optShowBelowBlank" checked> 最終行の下に「以下余白」を自動表示</label>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- 発行者情報・振込先カード -->
+    <div class="card">
+      <div class="card-title">
+        <span>🏢 発行者情報・振込先</span>
+        <span class="badge">任意・この端末に保存</span>
+      </div>
+      <div class="field-grid">
+        <div class="field field-full">
+          <label for="issuerName">発行者名・屋号</label>
+          <input type="text" id="issuerName" placeholder="例: 株式会社○○ / ○○商店">
+        </div>
+        <div class="field">
+          <label for="issuerPostal">郵便番号</label>
+          <input type="text" id="issuerPostal" inputmode="text" placeholder="例: 100-0001">
+        </div>
+        <div class="field">
+          <label for="issuerPhone">電話番号</label>
+          <input type="text" id="issuerPhone" inputmode="tel" placeholder="例: 03-1234-5678">
+        </div>
+        <div class="field field-full">
+          <label for="issuerAddress">住所</label>
+          <input type="text" id="issuerAddress" placeholder="例: 東京都千代田区…">
+        </div>
+        <div class="field field-full">
+          <label for="issuerRegNo">適格請求書発行事業者 登録番号（任意）</label>
+          <input type="text" id="issuerRegNo" placeholder="例: T1234567890123">
+        </div>
+        <div class="field field-full">
+          <label for="payInfo">振込先・支払方法</label>
+          <input type="text" id="payInfo" placeholder="例: ○○銀行 ○○支店 普通 1234567 名義 ○○">
+        </div>
+      </div>
+    </div>
+
+    <!-- 消費税計算設定カード -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧮 消費税の計算設定</span>
+        <span class="badge">税率は明細ごとに設定</span>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label for="taxMode">金額の入力方法</label>
+          <select id="taxMode">
+            <option value="incl" selected>税込金額で入力</option>
+            <option value="excl">税抜金額で入力</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="roundMode">端数処理（1円未満）</label>
+          <select id="roundMode">
+            <option value="floor" selected>切り捨て</option>
+            <option value="round">四捨五入</option>
+            <option value="ceil">切り上げ</option>
+          </select>
+        </div>
+      </div>
+      <p class="note-small" id="taxHint">各明細で10%・8%・非課税を選択し、税率ごとに税額を集計します。端数処理は税率ごとの消費税額に適用します。</p>
+    </div>
+
+    <!-- 明細行カード一覧 -->
+    <div class="card">
+      <div class="card-title">
+        <span>📋 明細（税率は各行で選択）</span>
+        <span class="badge" id="rowCountBadge">1 / 16 行</span>
+      </div>
+      <div id="itemsContainer"></div>
+      <div class="util-bar">
+        <button type="button" class="btn btn-teal" id="btnAddRow" style="flex:1;">＋ 行を追加（最大16行）</button>
+      </div>
+      <p class="note-small">※「数量」と「単価」を入力すると「金額」を自動計算します（全角数字も自動変換）。数量・単価が空欄の行は「金額」欄に直接入力もできます。</p>
+    </div>
+
+    <!-- データ操作・保存・アプリ送信カード -->
+    <div class="card">
+      <div class="card-title">
+        <span>💾 保存・アプリへ送信</span>
+        <span class="badge" id="fileNamePreviewBadge">請求書.json</span>
+      </div>
+      <div class="util-bar">
+        <button type="button" class="btn btn-teal btn-sm" id="btnExportJson" style="flex:1;">📥 スマホのダウンロードに保存</button>
+        <button type="button" class="btn btn-share btn-sm" id="btnShareFile" style="flex:1;">📤 アプリへ送信（共有）</button>
+      </div>
+      <div class="util-bar">
+        <button type="button" class="btn btn-subtle btn-sm" id="btnCopySummary">📋 請求内容をコピー</button>
+        <button type="button" class="btn btn-subtle btn-sm" id="btnSaveToFolder">📁 フォルダ指定保存</button>
+        <button type="button" class="btn btn-subtle btn-sm" id="btnImportJson">📂 データ読込</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+      </div>
+      <div class="util-bar">
+        <button type="button" class="btn btn-outline btn-sm" id="btnLoadSample">元請求書の例で計算テスト</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btnClearItems">明細を全クリア</button>
+      </div>
+      <p class="note-small">
+        ※ <strong>「📥 スマホのダウンロードに保存」</strong>を押すと、スマホ本体の「ダウンロード」フォルダへ日付名（例：<code>2026-12-27.json</code>）で保存されます。<br>
+        ※ <strong>「📤 アプリへ送信（共有）」</strong>を押すと、スマホの共有メニューが開き、LINE・メール・Googleドライブ・ファイルアプリ等へ直接送信できます。<br>
+        ※ 入力内容はこのブラウザ内に自動保存されます。端末変更・ブラウザデータ消去に備え、JSONを定期的にダウンロードしてください。
+      </p>
+    </div>
+
+  </section>
+
+  <!-- 右側 / モバイルタブ2: A4請求書プレビュー -->
+  <section id="panel-preview" class="panel-hidden">
+    <div class="preview-toolbar">
+      <p class="print-tip">
+        <strong>PDF保存方法：</strong>「PDF保存 / 印刷」→ 送信先で「PDFに保存」を選択。<br>
+        用紙サイズ <strong>A4</strong>・余白 <strong>なし</strong>・<strong>背景のグラフィックON</strong>・ヘッダーとフッターOFF推奨。
+      </p>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-share btn-sm" id="btnSharePreview">📤 アプリへ送信</button>
+        <button type="button" class="btn btn-teal btn-sm" id="btnPrint2">📄 PDF保存 / 印刷</button>
+      </div>
+    </div>
+
+    <div class="sheet-viewport" id="sheetViewport">
+      <div class="sheet-scale-box" id="sheetScaleBox">
+        <div class="invoice-sheet" id="invoiceSheet">
+          <!-- タイトルバナー -->
+          <div class="inv-banner-wrap">
+            <div class="inv-banner">請求書</div>
+          </div>
+
+          <!-- 書類No. & 請求日 -->
+          <div class="inv-meta-row">
+            <div class="inv-doc-no">書類No.<span class="doc-val" id="pvDocNo"></span></div>
+            <div class="inv-date">
+              <span class="dval year" id="pvYear"></span><span class="unit">年</span><span class="dval" id="pvMonth"></span><span class="unit">月</span><span class="dval" id="pvDay"></span><span class="unit">日</span>
+            </div>
+          </div>
+
+          <!-- 宛先・件名・挨拶・担当者 -->
+          <div class="inv-header-body">
+            <div class="inv-left-block">
+              <div class="inv-line-field" id="pvRecipient">asadaエンタープライズ 様</div>
+              <div class="inv-line-field" id="pvTitle">工事代金</div>
+              <div class="inv-greeting">下記のとおり御請求申し上げます。</div>
+            </div>
+            <div class="inv-right-block">
+              <div class="inv-issuer" id="pvIssuer"></div>
+              <div class="inv-staff" id="pvStaff">担当: 宮島雅信</div>
+            </div>
+          </div>
+
+          <!-- 支払期限・補足事項・印鑑枠 -->
+          <div class="inv-terms-row">
+            <div class="inv-terms-left">
+              <div class="inv-term-line">
+                <span class="inv-term-label">支払期限</span>
+                <span class="inv-term-val" id="pvDue"></span>
+              </div>
+              <div class="inv-term-line">
+                <span class="inv-term-label">振込先</span>
+                <span class="inv-term-val" id="pvPayInfo"></span>
+              </div>
+              <div class="inv-term-line">
+                <span class="inv-term-label">補足事項</span>
+                <span class="inv-term-val" id="pvNotes"></span>
+              </div>
+            </div>
+            <div class="inv-stamps" id="pvStamps">
+              <div class="inv-stamp-box"></div>
+              <div class="inv-stamp-box"></div>
+            </div>
+          </div>
+
+          <!-- 合計金額テーブル -->
+          <table class="inv-summary-table">
+            <colgroup>
+              <col style="width: 27%;">
+              <col style="width: 25%;">
+              <col style="width: 25%;">
+              <col style="width: 23%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>税抜合計</th>
+                <th>10%対象 / 税</th>
+                <th>8%対象 / 税</th>
+                <th>御請求額</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="sum-val-right" id="pvSubtotal"></td>
+                <td class="tax-breakdown-cell"><span id="pvTax10Base"></span><span id="pvTax10Amount"></span></td>
+                <td class="tax-breakdown-cell"><span id="pvTax8Base"></span><span id="pvTax8Amount"></span></td>
+                <td class="sum-grand-right" id="pvTotal"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- 明細テーブル（16行） -->
+          <table class="inv-detail-table">
+            <colgroup>
+              <col style="width: 35%;">
+              <col style="width: 14%;">
+              <col style="width: 7%;">
+              <col style="width: 9%;">
+              <col style="width: 16%;">
+              <col style="width: 19%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="col-desc">内容・仕様</th>
+                <th>数量</th>
+                <th class="col-unit">単位</th>
+                <th>税率</th>
+                <th>単価</th>
+                <th>金額</th>
+              </tr>
+            </thead>
+            <tbody id="pvDetailBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 単位の入力候補 -->
+<datalist id="unitSuggestions">
+  <option value="式"></option>
+  <option value="日"></option>
+  <option value="人工"></option>
+  <option value="時間"></option>
+  <option value="個"></option>
+  <option value="本"></option>
+  <option value="台"></option>
+  <option value="回"></option>
+  <option value="m"></option>
+  <option value="㎡"></option>
+</datalist>
+
+<!-- モバイル下部固定サマリー -->
+<div class="sticky-totals" id="stickyTotals">
+  <div class="st-left">
+    <div class="st-sub" id="stickySub">税抜 ― / 税 ―</div>
+    <div class="st-grand" id="stickyGrand">御請求額 ―</div>
+  </div>
+  <button type="button" class="btn btn-teal" id="btnToPreview">プレビュー確認</button>
+</div>
+
+<!-- カスタム確認ダイアログ（confirm代替） -->
+<div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-box">
+    <h3 class="modal-title" id="confirmTitle">確認</h3>
+    <p class="modal-message" id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-subtle" id="confirmCancel">キャンセル</button>
+      <button type="button" class="btn btn-danger-solid" id="confirmOk">クリアする</button>
+    </div>
+  </div>
+</div>
+
+<!-- トースト通知（alert代替） -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  const MAX_ROWS = 16;
+  const STORAGE_KEY = "invoice_auto_calc_v2";
+  const LEGACY_STORAGE_KEY = "invoice_auto_calc_v1";
+  const INVOICE_FOLDER_NAME = "請求書";
+
+  /**
+   * 今日の日付を YYYY-MM-DD 形式で返す
+   */
+  function todayISO() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  /**
+   * 保存用の日付ベース名（例: 2026-12-27）を返す
+   */
+  function getDateBaseName() {
+    if (state.date && /^\d{4}-\d{2}-\d{2}$/.test(state.date)) {
+      return state.date;
+    }
+    return todayISO();
+  }
+
+  // 日付だけでなく書類No.も含め、同日の複数請求書を区別しやすくする
+  function getExportFileName() {
+    const suffix = String(state.docNo || "").trim().replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 48);
+    return `請求書_${getDateBaseName()}${suffix ? `_${suffix}` : ""}.json`;
+  }
+
+  /**
+   * 翌月末の日付ラベルを返す
+   */
+  function nextMonthEndLabel() {
+    const d = new Date();
+    const end = new Date(d.getFullYear(), d.getMonth() + 2, 0);
+    return `${end.getFullYear()}年${end.getMonth() + 1}月${end.getDate()}日`;
+  }
+
+  /**
+   * 空の明細行オブジェクトを生成
+   */
+  function createEmptyRow() {
+    return { desc: "", qty: "", unit: "", price: "", manualAmt: "", rate: "10" };
+  }
+
+  /**
+   * 初期状態オブジェクトを生成
+   */
+  function defaultState() {
+    return {
+      date: todayISO(),
+      docNo: "",
+      recipient: "asadaエンタープライズ 様",
+      title: "工事代金",
+      staff: "宮島雅信",
+      issuerName: "",
+      issuerPostal: "",
+      issuerAddress: "",
+      issuerPhone: "",
+      issuerRegNo: "",
+      payInfo: "",
+      due: "",
+      notes: "",
+      taxMode: "incl",
+      roundMode: "floor",
+      showStamps: true,
+      showBelowBlank: true,
+      rows: [createEmptyRow(), createEmptyRow(), createEmptyRow()]
+    };
+  }
+
+  /**
+   * 外部JSONやストレージデータを安全なstate形式へ正規化
+   */
+  function normalizeState(parsed) {
+    const def = defaultState();
+    const oldMode = String(parsed.taxMode || def.taxMode);
+    const taxMode = oldMode.startsWith("excl") || oldMode === "excl" ? "excl" : "incl";
+    const legacyRate = oldMode.endsWith("8") ? "8" : oldMode === "none" ? "none" : "10";
+    return {
+      ...def,
+      ...parsed,
+      taxMode,
+      issuerName: String(parsed.issuerName ?? def.issuerName),
+      issuerPostal: String(parsed.issuerPostal ?? def.issuerPostal),
+      issuerAddress: String(parsed.issuerAddress ?? def.issuerAddress),
+      issuerPhone: String(parsed.issuerPhone ?? def.issuerPhone),
+      issuerRegNo: String(parsed.issuerRegNo ?? def.issuerRegNo),
+      payInfo: String(parsed.payInfo ?? def.payInfo),
+      rows: parsed.rows.slice(0, MAX_ROWS).map(r => {
+        const validRate = ["10", "8", "none"].includes(String(r && r.rate))
+          ? String(r.rate) : legacyRate;
+        return {
+          desc: String(r && r.desc != null ? r.desc : ""),
+          qty: String(r && r.qty != null ? r.qty : ""),
+          unit: String(r && r.unit != null ? r.unit : ""),
+          price: String(r && r.price != null ? r.price : ""),
+          manualAmt: String(r && r.manualAmt != null ? r.manualAmt : ""),
+          rate: validRate
+        };
+      })
+    };
+  }
+
+  let state = loadState();
+
+  /**
+   * localStorage から状態を読み込む（サンドボックス制限時はデフォルト）
+   */
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && Array.isArray(parsed.rows)) {
+          return normalizeState(parsed);
+        }
+      }
+    } catch (e) {
+      /* ストレージ無効環境でも安全に動作継続 */
+    }
+    return defaultState();
+  }
+
+  /**
+   * localStorage へ状態を保存
+   */
+  function saveState() {
+    const el = document.getElementById("saveStatus");
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (el) el.textContent = "自動保存済";
+    } catch (e) {
+      if (el) el.textContent = "一時保存";
+    }
+  }
+
+  // ===== 通知トースト =====
+  let toastTimer = null;
+  function showToast(msg, isError) {
+    const t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.toggle("error", !!isError);
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), isError ? 3400 : 2600);
+  }
+
+  // ===== カスタム確認モーダル（confirm()の代替） =====
+  let confirmCallback = null;
+  const confirmModal = document.getElementById("confirmModal");
+  const confirmMessage = document.getElementById("confirmMessage");
+  const confirmOk = document.getElementById("confirmOk");
+  const confirmCancel = document.getElementById("confirmCancel");
+
+  function openConfirm(message, onOk) {
+    confirmMessage.textContent = message;
+    confirmCallback = onOk;
+    confirmModal.classList.add("open");
+    confirmOk.focus();
+  }
+
+  function closeConfirm() {
+    confirmModal.classList.remove("open");
+    confirmCallback = null;
+  }
+
+  confirmCancel.addEventListener("click", closeConfirm);
+  confirmOk.addEventListener("click", () => {
+    const cb = confirmCallback;
+    closeConfirm();
+    if (typeof cb === "function") cb();
+  });
+  confirmModal.addEventListener("click", (e) => {
+    if (e.target === confirmModal) closeConfirm();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && confirmModal.classList.contains("open")) {
+      closeConfirm();
+    }
+  });
+
+  // ===== 数値パース・計算ヘルパー =====
+  function toHalfWidth(str) {
+    return String(str).replace(/[０-９．－]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)
+    );
+  }
+
+  function parseNum(str) {
+    if (str === null || str === undefined) return NaN;
+    const cleaned = toHalfWidth(String(str)).replace(/[,、¥￥\s]/g, "").trim();
+    if (cleaned === "" || cleaned === "-" || cleaned === ".") return NaN;
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function applyRounding(val, mode) {
+    const clean = Math.round(val * 1e6) / 1e6;
+    if (mode === "round") return Math.round(clean);
+    if (mode === "ceil") return clean < 0 ? Math.floor(clean) : Math.ceil(clean);
+    return clean < 0 ? Math.ceil(clean) : Math.floor(clean);
+  }
+
+  function formatComma(num) {
+    return Number(num).toLocaleString("ja-JP");
+  }
+
+  function formatQty(raw) {
+    const n = parseNum(raw);
+    if (Number.isNaN(n)) return "";
+    const parts = toHalfWidth(String(raw)).replace(/[,、\s]/g, "").trim().split(".");
+    const intFormatted = Number(parts[0]).toLocaleString("ja-JP");
+    return parts.length > 1 ? `${intFormatted}.${parts[1]}` : intFormatted;
+  }
+
+  function computeRowAmount(row) {
+    const q = parseNum(row.qty);
+    const p = parseNum(row.price);
+    if (!Number.isNaN(q) && !Number.isNaN(p)) {
+      return { value: applyRounding(q * p, state.roundMode), isAuto: true };
+    }
+    const m = parseNum(row.manualAmt);
+    if (!Number.isNaN(m)) {
+      return { value: applyRounding(m, state.roundMode), isAuto: false };
+    }
+    return { value: null, isAuto: false };
+  }
+
+  function computeTotals() {
+    let sum = 0;
+    let hasAnyAmount = false;
+    state.rows.forEach(r => {
+      const res = computeRowAmount(r);
+      if (res.value !== null) {
+        sum += res.value;
+        hasAnyAmount = true;
+      }
+    });
+
+    const isInclusive = state.taxMode !== "excl";
+    const label = "消費税合計";
+    const hint = isInclusive
+      ? "※ 各明細の税率（10%・8%・非課税）を選択してください。金額は税込で入力し、税率ごとに税額を集計します。"
+      : "※ 各明細の税率（10%・8%・非課税）を選択してください。金額は税抜で入力し、税率ごとに消費税を加算します。";
+
+    let base10 = 0, base8 = 0, taxableNone = 0;
+    let tax10 = 0, tax8 = 0, subtotal = null, tax = null, total = null;
+    if (hasAnyAmount) {
+      const group10 = state.rows.reduce((acc, r) => r.rate === "10" ? acc + (computeRowAmount(r).value || 0) : acc, 0);
+      const group8 = state.rows.reduce((acc, r) => r.rate === "8" ? acc + (computeRowAmount(r).value || 0) : acc, 0);
+      taxableNone = state.rows.reduce((acc, r) => r.rate === "none" ? acc + (computeRowAmount(r).value || 0) : acc, 0);
+      if (isInclusive) {
+        tax10 = applyRounding(group10 * 10 / 110, state.roundMode);
+        tax8 = applyRounding(group8 * 8 / 108, state.roundMode);
+        base10 = group10 - tax10;
+        base8 = group8 - tax8;
+        subtotal = base10 + base8 + taxableNone;
+        total = sum;
+      } else {
+        base10 = group10;
+        base8 = group8;
+        tax10 = applyRounding(base10 * 0.10, state.roundMode);
+        tax8 = applyRounding(base8 * 0.08, state.roundMode);
+        subtotal = base10 + base8 + taxableNone;
+        total = subtotal + tax10 + tax8;
+      }
+      tax = tax10 + tax8;
+    }
+
+    return { hasAnyAmount, subtotal, tax, total, label, hint, base10, base8, taxableNone, tax10, tax8 };
+  }
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  /**
+   * 送信・コピー用の請求書テキストサマリーを生成
+   */
+  function buildShareText() {
+    const tot = computeTotals();
+    const lines = [
+      "【請求書】",
+      `請求日: ${getDateBaseName()}`,
+      state.docNo ? `書類No.: ${state.docNo}` : "",
+      `宛先: ${state.recipient || "―"}`,
+      `件名: ${state.title || "―"}`,
+      `金額入力: ${state.taxMode === "incl" ? "税込" : "税抜"}`,
+      state.issuerName ? `発行者: ${state.issuerName}` : "",
+      state.issuerPostal ? `郵便番号: ${state.issuerPostal}` : "",
+      state.issuerAddress ? `住所: ${state.issuerAddress}` : "",
+      state.issuerPhone ? `電話: ${state.issuerPhone}` : "",
+      state.issuerRegNo ? `登録番号: ${state.issuerRegNo}` : "",
+      state.staff ? `担当: ${state.staff}` : "",
+      state.due ? `支払期限: ${state.due}` : "",
+      "----------------"
+    ].filter(Boolean);
+
+    state.rows.forEach((r, idx) => {
+      const calc = computeRowAmount(r);
+      const hasAny = r.desc.trim() || r.qty.trim() || calc.value !== null;
+      if (!hasAny) return;
+      const qtyPart = r.qty.trim() ? ` (${formatQty(r.qty)}${r.unit || ""})` : "";
+      const amtPart = calc.value !== null ? ` ¥${formatComma(calc.value)}` : "";
+      lines.push(`${idx + 1}. ${r.desc || "（明細）"}${qtyPart}${amtPart}`);
+    });
+
+    lines.push("----------------");
+    if (tot.hasAnyAmount) {
+      lines.push(`税抜合計: ¥${formatComma(tot.subtotal)}`);
+      if (tot.base10 !== 0) lines.push(`10%対象 ¥${formatComma(tot.base10)} / 消費税 ¥${formatComma(tot.tax10)}`);
+      if (tot.base8 !== 0) lines.push(`8%対象 ¥${formatComma(tot.base8)} / 消費税 ¥${formatComma(tot.tax8)}`);
+      if (tot.taxableNone > 0) lines.push(`非課税額: ¥${formatComma(tot.taxableNone)}`);
+      lines.push(`消費税合計: ¥${formatComma(tot.tax)}`);
+      lines.push(`御請求額: ¥${formatComma(tot.total)}`);
+    } else {
+      lines.push("御請求額: ―");
+    }
+
+    if (state.payInfo.trim()) lines.push(`振込先: ${state.payInfo.trim()}`);
+    if (state.notes.trim()) lines.push("", `【補足事項】\n${state.notes.trim()}`);
+    return lines.join("\n");
+  }
+
+  /**
+   * テキストをクリップボードへコピー（iFrame対応: execCommand）
+   */
+  function copyTextToClipboard(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+
+  // ===== スマホ本体のダウンロードフォルダへ保存 =====
+  function downloadAsDateFile() {
+    const fileName = getExportFileName();
+    try {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`「ダウンロード」フォルダに ${fileName} を保存しました`);
+    } catch (err) {
+      showToast("保存に失敗しました。ブラウザ設定をご確認ください。", true);
+    }
+  }
+
+  // ===== アプリへ送信（Web Share API: ファイル添付対応 + テキスト共有フォールバック） =====
+  async function shareToApps() {
+    const fileName = getExportFileName();
+    const jsonText = JSON.stringify(state, null, 2);
+    const summaryText = buildShareText();
+    const shareTitle = `請求書 ${getDateBaseName()}`;
+
+    if (navigator.share) {
+      try {
+        // まずファイル付き共有に対応しているかチェック（Android Chrome / iOS Safariなど）
+        const file = new File([jsonText], fileName, { type: "application/json" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: shareTitle,
+            text: summaryText,
+            files: [file]
+          });
+          showToast("アプリへ送信しました");
+          return;
+        }
+        // ファイル共有非対応の場合はテキストのみ共有
+        await navigator.share({
+          title: shareTitle,
+          text: summaryText
+        });
+        showToast("アプリへ送信しました");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          return; // ユーザーがキャンセルしただけなので何もしない
+        }
+      }
+    }
+
+    // Web Share API 非対応環境（PCブラウザ等）ではコピー＋保存のフォールバック
+    const copied = copyTextToClipboard(summaryText);
+    if (copied) {
+      showToast("請求内容をコピーしました。LINEやメールに貼り付けできます");
+    } else {
+      downloadAsDateFile();
+    }
+  }
+
+  // ===== フォルダを指定して保存（PC Chrome等向け・スマホはダウンロード保存） =====
+  async function saveToInvoiceFolder() {
+    const fileName = `${getDateBaseName()}.json`;
+    if (typeof window.showDirectoryPicker !== "function") {
+      downloadAsDateFile();
+      return;
+    }
+
+    try {
+      const rootDir = await window.showDirectoryPicker({
+        mode: "readwrite",
+        startIn: "downloads"
+      });
+      const targetDir = rootDir.name === INVOICE_FOLDER_NAME
+        ? rootDir
+        : await rootDir.getDirectoryHandle(INVOICE_FOLDER_NAME, { create: true });
+
+      const fileHandle = await targetDir.getFileHandle(fileName, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(JSON.stringify(state, null, 2));
+      await writable.close();
+
+      showToast(`「${targetDir.name}/${fileName}」に保存しました`);
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      downloadAsDateFile();
+    }
+  }
+
+  // ===== 入力カード一覧の描画 =====
+  const itemsContainer = document.getElementById("itemsContainer");
+
+  function renderItems() {
+    itemsContainer.innerHTML = "";
+    state.rows.forEach((row, idx) => {
+      const calc = computeRowAmount(row);
+      const card = document.createElement("div");
+      card.className = "item-card";
+      card.dataset.index = String(idx);
+
+      card.innerHTML = `
+        <div class="item-card-head">
+          <span class="item-no">明細 ${idx + 1}</span>
+          <div class="item-head-btns">
+            <button type="button" class="icon-btn" data-action="up" ${idx === 0 ? "disabled" : ""} title="上へ">↑</button>
+            <button type="button" class="icon-btn" data-action="down" ${idx === state.rows.length - 1 ? "disabled" : ""} title="下へ">↓</button>
+            <button type="button" class="icon-btn del" data-action="del" title="削除">×</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>内容・仕様</label>
+          <input type="text" data-field="desc" value="${escapeHtml(row.desc)}" placeholder="例: 立川 27,28,29...">
+        </div>
+        <div class="item-grid">
+          <div class="field">
+            <label>数量</label>
+            <input type="text" class="num-input" inputmode="decimal" data-field="qty" value="${escapeHtml(row.qty)}" placeholder="11">
+          </div>
+          <div class="field">
+            <label>単位</label>
+            <input type="text" list="unitSuggestions" data-field="unit" value="${escapeHtml(row.unit)}" placeholder="日・式">
+          </div>
+          <div class="field">
+            <label>単価（円）</label>
+            <input type="text" class="num-input" inputmode="decimal" data-field="price" value="${escapeHtml(row.price)}" placeholder="17000">
+          </div>
+        </div>
+        <div class="field" style="margin-top:7px; max-width:180px;">
+          <label>税率</label>
+          <select data-field="rate">
+            <option value="10" ${row.rate === "10" ? "selected" : ""}>10%</option>
+            <option value="8" ${row.rate === "8" ? "selected" : ""}>8%（軽減）</option>
+            <option value="none" ${row.rate === "none" ? "selected" : ""}>非課税</option>
+          </select>
+        </div>
+        <div class="item-amount-bar">
+          <span class="item-amount-label">金額（円）<small class="amt-mode-tag">${calc.isAuto ? "自動計算" : "直接入力可"}</small></span>
+          <input type="text" inputmode="decimal" data-field="manualAmt"
+            class="item-amount-input ${calc.isAuto ? "auto-calc" : ""}"
+            ${calc.isAuto ? "readonly" : ""}
+            value="${calc.isAuto ? formatComma(calc.value) : escapeHtml(row.manualAmt)}"
+            placeholder="自動計算">
+        </div>
+      `;
+      itemsContainer.appendChild(card);
+    });
+
+    document.getElementById("rowCountBadge").textContent = `${state.rows.length} / ${MAX_ROWS} 行`;
+    document.getElementById("btnAddRow").disabled = state.rows.length >= MAX_ROWS;
+  }
+
+  /**
+   * フォーカスを奪わずに計算結果とプレビューのみ更新
+   */
+  function updateCalculationsAndPreview() {
+    const cards = itemsContainer.querySelectorAll(".item-card");
+    cards.forEach(card => {
+      const idx = Number(card.dataset.index);
+      const row = state.rows[idx];
+      if (!row) return;
+      const calc = computeRowAmount(row);
+      const amtInput = card.querySelector('[data-field="manualAmt"]');
+      const tag = card.querySelector(".amt-mode-tag");
+      if (calc.isAuto) {
+        amtInput.readOnly = true;
+        amtInput.classList.add("auto-calc");
+        amtInput.value = formatComma(calc.value);
+        tag.textContent = "自動計算";
+      } else if (amtInput.readOnly) {
+        amtInput.readOnly = false;
+        amtInput.classList.remove("auto-calc");
+        amtInput.value = row.manualAmt;
+        tag.textContent = "直接入力可";
+      }
+    });
+
+    const tot = computeTotals();
+    document.getElementById("taxHint").textContent = tot.hint;
+    document.getElementById("liveTaxLbl").textContent = tot.label;
+
+    if (tot.hasAnyAmount) {
+      document.getElementById("liveSubtotal").textContent = "¥" + formatComma(tot.subtotal);
+      document.getElementById("liveTax").textContent = "¥" + formatComma(tot.tax);
+      document.getElementById("liveTotal").textContent = "¥" + formatComma(tot.total);
+      document.getElementById("stickySub").textContent = `税抜 ¥${formatComma(tot.subtotal)} / ${tot.label} ¥${formatComma(tot.tax)}`;
+      document.getElementById("stickyGrand").textContent = `御請求額 ¥${formatComma(tot.total)}`;
+    } else {
+      document.getElementById("liveSubtotal").textContent = "―";
+      document.getElementById("liveTax").textContent = "―";
+      document.getElementById("liveTotal").textContent = "―";
+      document.getElementById("stickySub").textContent = `税抜 ― / ${tot.label} ―`;
+      document.getElementById("stickyGrand").textContent = "御請求額 ―";
+    }
+
+    document.getElementById("pvDocNo").textContent = state.docNo;
+
+    let y = "", m = "", d = "";
+    if (state.date && /^\d{4}-\d{2}-\d{2}$/.test(state.date)) {
+      const [yy, mm, dd] = state.date.split("-");
+      y = yy;
+      m = String(Number(mm));
+      d = String(Number(dd));
+    }
+    document.getElementById("pvYear").textContent = y;
+    document.getElementById("pvMonth").textContent = m;
+    document.getElementById("pvDay").textContent = d;
+
+    document.getElementById("pvRecipient").textContent = state.recipient;
+    document.getElementById("pvTitle").textContent = state.title;
+    const issuerLines = [
+      state.issuerName,
+      state.issuerPostal ? `〒${state.issuerPostal}` : "",
+      state.issuerAddress,
+      state.issuerPhone ? `TEL ${state.issuerPhone}` : "",
+      state.issuerRegNo ? `登録番号 ${state.issuerRegNo}` : ""
+    ].filter(Boolean);
+    document.getElementById("pvIssuer").textContent = issuerLines.join("\n");
+    document.getElementById("pvStaff").textContent = state.staff ? `担当: ${state.staff}` : "";
+    document.getElementById("pvDue").textContent = state.due;
+    document.getElementById("pvPayInfo").textContent = state.payInfo;
+    document.getElementById("pvNotes").textContent = state.notes;
+    document.getElementById("pvStamps").style.visibility = state.showStamps ? "visible" : "hidden";
+
+    if (tot.hasAnyAmount) {
+      document.getElementById("pvSubtotal").textContent = "¥" + formatComma(tot.subtotal);
+      document.getElementById("pvTax10Base").textContent = tot.base10 !== 0 ? `対象 ¥${formatComma(tot.base10)}` : "―";
+      document.getElementById("pvTax10Amount").textContent = tot.base10 !== 0 ? `税 ¥${formatComma(tot.tax10)}` : "";
+      document.getElementById("pvTax8Base").textContent = tot.base8 !== 0 ? `対象 ¥${formatComma(tot.base8)}` : "―";
+      document.getElementById("pvTax8Amount").textContent = tot.base8 !== 0 ? `税 ¥${formatComma(tot.tax8)}` : "";
+      document.getElementById("pvTotal").textContent = "¥" + formatComma(tot.total);
+    } else {
+      document.getElementById("pvSubtotal").textContent = "";
+      document.getElementById("pvTax10Base").textContent = "";
+      document.getElementById("pvTax10Amount").textContent = "";
+      document.getElementById("pvTax8Base").textContent = "";
+      document.getElementById("pvTax8Amount").textContent = "";
+      document.getElementById("pvTotal").textContent = "";
+    }
+
+    const tbody = document.getElementById("pvDetailBody");
+    let lastNonEmpty = -1;
+    const processedRows = [];
+    for (let i = 0; i < MAX_ROWS; i++) {
+      const r = state.rows[i] || createEmptyRow();
+      const calc = computeRowAmount(r);
+      const hasContent = r.desc.trim() !== "" || r.qty.trim() !== "" || r.unit.trim() !== "" || r.price.trim() !== "" || calc.value !== null;
+      if (hasContent) lastNonEmpty = i;
+      processedRows.push({ r, calc });
+    }
+
+    let html = "";
+    for (let i = 0; i < MAX_ROWS; i++) {
+      const { r, calc } = processedRows[i];
+      const isBelowBlankRow = state.showBelowBlank && lastNonEmpty >= 0 && lastNonEmpty < MAX_ROWS - 1 && i === lastNonEmpty + 1;
+
+      if (isBelowBlankRow) {
+        html += `
+          <tr>
+            <td class="col-desc center-note">以下余白</td>
+            <td class="col-qty"></td>
+            <td class="col-unit"></td>
+            <td class="col-tax"></td>
+            <td class="col-price"></td>
+            <td class="col-amt"></td>
+          </tr>`;
+      } else {
+        const descClass = r.desc.length > 26 ? "col-desc long-text" : "col-desc";
+        const priceNum = parseNum(r.price);
+        const priceText = !Number.isNaN(priceNum) ? formatComma(priceNum) : "";
+        const qtyText = formatQty(r.qty);
+        const amtText = calc.value !== null ? formatComma(calc.value) : "";
+        const hasRowContent = r.desc.trim() !== "" || r.qty.trim() !== "" || r.unit.trim() !== "" || r.price.trim() !== "" || calc.value !== null;
+
+        html += `
+          <tr>
+            <td class="${descClass}">${escapeHtml(r.desc)}</td>
+            <td class="col-qty">${escapeHtml(qtyText)}</td>
+            <td class="col-unit">${escapeHtml(r.unit)}</td>
+            <td class="col-tax">${hasRowContent ? (r.rate === "none" ? "非課税" : `${escapeHtml(r.rate)}%`) : ""}</td>
+            <td class="col-price">${escapeHtml(priceText)}</td>
+            <td class="col-amt">${escapeHtml(amtText)}</td>
+          </tr>`;
+      }
+    }
+    tbody.innerHTML = html;
+
+    const dateBase = getDateBaseName();
+    const previewBadge = document.getElementById("fileNamePreviewBadge");
+    if (previewBadge) {
+      previewBadge.textContent = getExportFileName();
+    }
+    document.title = getExportFileName().replace(/\.json$/i, "");
+
+    saveState();
+  }
+
+  function syncFormFields() {
+    document.getElementById("invDate").value = state.date;
+    document.getElementById("invDocNo").value = state.docNo;
+    document.getElementById("invRecipient").value = state.recipient;
+    document.getElementById("invTitle").value = state.title;
+    document.getElementById("invStaff").value = state.staff;
+    document.getElementById("issuerName").value = state.issuerName;
+    document.getElementById("issuerPostal").value = state.issuerPostal;
+    document.getElementById("issuerAddress").value = state.issuerAddress;
+    document.getElementById("issuerPhone").value = state.issuerPhone;
+    document.getElementById("issuerRegNo").value = state.issuerRegNo;
+    document.getElementById("payInfo").value = state.payInfo;
+    document.getElementById("invDue").value = state.due;
+    document.getElementById("invNotes").value = state.notes;
+    document.getElementById("taxMode").value = state.taxMode;
+    document.getElementById("roundMode").value = state.roundMode;
+    document.getElementById("optShowStamps").checked = !!state.showStamps;
+    document.getElementById("optShowBelowBlank").checked = !!state.showBelowBlank;
+  }
+
+  // ===== A4プレビューの自動縮尺調整 =====
+  function fitPreviewScale() {
+    const vp = document.getElementById("sheetViewport");
+    const box = document.getElementById("sheetScaleBox");
+    if (!vp || !box || vp.offsetParent === null) return;
+
+    const sheet = box.firstElementChild;
+    const sheetPxW = (sheet && sheet.offsetWidth) || 794;
+    const sheetPxH = (sheet && sheet.offsetHeight) || 1123;
+    const availW = Math.max(240, vp.clientWidth - 4);
+    const scale = Math.min(1, availW / sheetPxW);
+
+    box.style.transform = `scale(${scale})`;
+    vp.style.height = `${Math.ceil(sheetPxH * scale) + 18}px`;
+  }
+
+  // ===== イベントバインディング =====
+  function bindHeaderInput(id, key, isCheckbox) {
+    const el = document.getElementById(id);
+    const handler = () => {
+      state[key] = isCheckbox ? el.checked : el.value;
+      updateCalculationsAndPreview();
+    };
+    el.addEventListener("input", handler);
+    el.addEventListener("change", handler);
+  }
+
+  bindHeaderInput("invDate", "date");
+  bindHeaderInput("invDocNo", "docNo");
+  bindHeaderInput("invRecipient", "recipient");
+  bindHeaderInput("invTitle", "title");
+  bindHeaderInput("invStaff", "staff");
+  bindHeaderInput("issuerName", "issuerName");
+  bindHeaderInput("issuerPostal", "issuerPostal");
+  bindHeaderInput("issuerAddress", "issuerAddress");
+  bindHeaderInput("issuerPhone", "issuerPhone");
+  bindHeaderInput("issuerRegNo", "issuerRegNo");
+  bindHeaderInput("payInfo", "payInfo");
+  bindHeaderInput("invDue", "due");
+  bindHeaderInput("invNotes", "notes");
+  bindHeaderInput("taxMode", "taxMode");
+  bindHeaderInput("roundMode", "roundMode");
+  bindHeaderInput("optShowStamps", "showStamps", true);
+  bindHeaderInput("optShowBelowBlank", "showBelowBlank", true);
+
+  itemsContainer.addEventListener("input", (e) => {
+    const target = e.target;
+    const field = target.dataset.field;
+    if (!field) return;
+    const card = target.closest(".item-card");
+    if (!card) return;
+    const idx = Number(card.dataset.index);
+    if (!state.rows[idx]) return;
+    if (field === "manualAmt" && target.readOnly) return;
+
+    state.rows[idx][field] = target.value;
+    updateCalculationsAndPreview();
+  });
+
+  itemsContainer.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    const card = btn.closest(".item-card");
+    const idx = Number(card.dataset.index);
+    const action = btn.dataset.action;
+
+    if (action === "del") {
+      if (state.rows.length <= 1) {
+        state.rows[0] = createEmptyRow();
+      } else {
+        state.rows.splice(idx, 1);
+      }
+      renderItems();
+      updateCalculationsAndPreview();
+    } else if (action === "up" && idx > 0) {
+      const tmp = state.rows[idx - 1];
+      state.rows[idx - 1] = state.rows[idx];
+      state.rows[idx] = tmp;
+      renderItems();
+      updateCalculationsAndPreview();
+    } else if (action === "down" && idx < state.rows.length - 1) {
+      const tmp = state.rows[idx + 1];
+      state.rows[idx + 1] = state.rows[idx];
+      state.rows[idx] = tmp;
+      renderItems();
+      updateCalculationsAndPreview();
+    }
+  });
+
+  document.getElementById("btnAddRow").addEventListener("click", () => {
+    if (state.rows.length >= MAX_ROWS) {
+      showToast("明細は最大16行までです");
+      return;
+    }
+    state.rows.push(createEmptyRow());
+    renderItems();
+    updateCalculationsAndPreview();
+    const last = itemsContainer.lastElementChild;
+    if (last) {
+      const desc = last.querySelector('[data-field="desc"]');
+      if (desc) desc.focus();
+    }
+  });
+
+  document.getElementById("btnToday").addEventListener("click", () => {
+    state.date = todayISO();
+    document.getElementById("invDate").value = state.date;
+    updateCalculationsAndPreview();
+    showToast("今日の日付を設定しました");
+  });
+
+  document.getElementById("btnClearDate").addEventListener("click", () => {
+    state.date = "";
+    document.getElementById("invDate").value = "";
+    updateCalculationsAndPreview();
+  });
+
+  document.getElementById("btnNextMonthEnd").addEventListener("click", () => {
+    state.due = nextMonthEndLabel();
+    document.getElementById("invDue").value = state.due;
+    updateCalculationsAndPreview();
+  });
+
+  document.getElementById("btnLoadSample").addEventListener("click", () => {
+    state.date = "2026-08-27";
+    state.recipient = "asadaエンタープライズ 様";
+    state.title = "工事代金";
+    state.staff = "宮島雅信";
+    state.taxMode = "incl";
+    state.roundMode = "floor";
+    state.showBelowBlank = true;
+    state.rows = [
+      { desc: "立川27,28,29,30,31,3,4,7,17,18,20", qty: "11", unit: "", price: "17000", manualAmt: "", rate: "10" },
+      { desc: "紀尾井町　19", qty: "", unit: "", price: "", manualAmt: "17000", rate: "10" },
+      { desc: "立川　残業　27日　1時間", qty: "", unit: "", price: "", manualAmt: "2125", rate: "10" }
+    ];
+    syncFormFields();
+    renderItems();
+    updateCalculationsAndPreview();
+    showToast("入力例を読み込みました（御請求額 ¥206,125）");
+  });
+
+  document.getElementById("btnClearItems").addEventListener("click", () => {
+    openConfirm(
+      "明細の入力内容をすべて消去しますか？（宛先・件名・担当者は残ります）",
+      () => {
+        state.rows = [createEmptyRow(), createEmptyRow(), createEmptyRow()];
+        renderItems();
+        updateCalculationsAndPreview();
+        showToast("明細をクリアしました");
+      }
+    );
+  });
+
+  // ダウンロード保存・フォルダ指定保存・アプリ送信・コピー
+  document.getElementById("btnExportJson").addEventListener("click", downloadAsDateFile);
+  document.getElementById("btnSaveToFolder").addEventListener("click", saveToInvoiceFolder);
+  document.getElementById("btnShareFile").addEventListener("click", shareToApps);
+  document.getElementById("btnShareHeader").addEventListener("click", shareToApps);
+  document.getElementById("btnSharePreview").addEventListener("click", shareToApps);
+
+  document.getElementById("btnCopySummary").addEventListener("click", () => {
+    const text = buildShareText();
+    if (copyTextToClipboard(text)) {
+      showToast("請求内容をコピーしました");
+    } else {
+      showToast("コピーに失敗しました", true);
+    }
+  });
+
+  // JSON読込
+  document.getElementById("btnImportJson").addEventListener("click", () => {
+    document.getElementById("importFileInput").click();
+  });
+
+  document.getElementById("importFileInput").addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.rows)) {
+          throw new Error("invalid");
+        }
+        state = normalizeState(parsed);
+        syncFormFields();
+        renderItems();
+        updateCalculationsAndPreview();
+        showToast("データを読み込みました");
+      } catch (err) {
+        showToast("有効な請求書データ（JSON）ではありませんでした。", true);
+      }
+    };
+    reader.onerror = () => {
+      showToast("ファイルの読み込みに失敗しました。", true);
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  // モバイル・中画面タブ切替
+  const tabInput = document.getElementById("tabInput");
+  const tabPreview = document.getElementById("tabPreview");
+  const panelInput = document.getElementById("panel-input");
+  const panelPreview = document.getElementById("panel-preview");
+  const stickyTotals = document.getElementById("stickyTotals");
+
+  function switchTab(mode) {
+    if (mode === "preview") {
+      tabInput.classList.remove("active");
+      tabInput.setAttribute("aria-selected", "false");
+      tabPreview.classList.add("active");
+      tabPreview.setAttribute("aria-selected", "true");
+      panelInput.classList.add("panel-hidden");
+      panelPreview.classList.remove("panel-hidden");
+      stickyTotals.style.display = "none";
+      requestAnimationFrame(fitPreviewScale);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      tabPreview.classList.remove("active");
+      tabPreview.setAttribute("aria-selected", "false");
+      tabInput.classList.add("active");
+      tabInput.setAttribute("aria-selected", "true");
+      panelPreview.classList.add("panel-hidden");
+      panelInput.classList.remove("panel-hidden");
+      stickyTotals.style.display = "";
+    }
+  }
+
+  tabInput.addEventListener("click", () => switchTab("input"));
+  tabPreview.addEventListener("click", () => switchTab("preview"));
+  document.getElementById("btnToPreview").addEventListener("click", () => switchTab("preview"));
+
+  // PDF保存 / 印刷
+  function doPrint() {
+    updateCalculationsAndPreview();
+    const triggerPrint = () => {
+      try {
+        window.print();
+      } catch (err) {
+        showToast("この画面では印刷が制限されている場合があります。ブラウザで開いて印刷してください。", true);
+      }
+    };
+    const isNarrow = window.innerWidth < 1024;
+    if (isNarrow && panelPreview.classList.contains("panel-hidden")) {
+      switchTab("preview");
+      setTimeout(triggerPrint, 200);
+    } else {
+      triggerPrint();
+    }
+  }
+  document.getElementById("btnPrint").addEventListener("click", doPrint);
+  document.getElementById("btnPrint2").addEventListener("click", doPrint);
+
+  // リサイズ監視で常にプレビューを綺麗に表示
+  window.addEventListener("resize", () => {
+    if (window.innerWidth >= 1024) {
+      panelInput.classList.remove("panel-hidden");
+      panelPreview.classList.remove("panel-hidden");
+      stickyTotals.style.display = "";
+    } else if (!panelPreview.classList.contains("panel-hidden")) {
+      stickyTotals.style.display = "none";
+    }
+    fitPreviewScale();
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    const vp = document.getElementById("sheetViewport");
+    if (vp) {
+      const ro = new ResizeObserver(() => requestAnimationFrame(fitPreviewScale));
+      ro.observe(vp);
+    }
+  }
+
+  // 初期化処理
+  function initApp() {
+    syncFormFields();
+    renderItems();
+    updateCalculationsAndPreview();
+    requestAnimationFrame(fitPreviewScale);
+  }
+
+  initApp();
+  window.addEventListener("load", () => {
+    requestAnimationFrame(fitPreviewScale);
+  });
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
